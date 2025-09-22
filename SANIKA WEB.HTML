@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Sanika Café & Snacks</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 0;
+      background-color: #f4f6f7;
+    }
+    header {
+      background-color: #5dade2;
+      color: white;
+      padding: 15px;
+      text-align: center;
+      font-size: 24px;
+      font-weight: bold;
+    }
+    .clock {
+      background: #fef9e7;
+      padding: 8px;
+      text-align: center;
+      font-weight: bold;
+    }
+    .container {
+      padding: 20px;
+    }
+    .section {
+      background: #ffffff;
+      margin: 15px 0;
+      padding: 15px;
+      border-radius: 8px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+    label {
+      margin-right: 10px;
+    }
+    select, input, button {
+      margin: 5px;
+      padding: 6px;
+      font-size: 14px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+    }
+    th, td {
+      border: 1px solid #ddd;
+      text-align: center;
+      padding: 8px;
+    }
+    th {
+      background-color: #5dade2;
+      color: white;
+    }
+    .totals {
+      margin-top: 10px;
+    }
+    .totals div {
+      margin: 5px 0;
+      font-weight: bold;
+    }
+    .buttons {
+      margin-top: 15px;
+      text-align: center;
+    }
+    .buttons button {
+      margin: 0 10px;
+      padding: 8px 16px;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 14px;
+    }
+    .clear { background: #e67e22; color: white; }
+    .print { background: #27ae60; color: white; }
+    .exit { background: #c0392b; color: white; }
+  </style>
+</head>
+<body>
+  <header>Sanika Café & Snacks</header>
+  <div class="clock" id="clock">🕒 Loading time...</div>
+
+  <div class="container">
+    <!-- Selection Section -->
+    <div class="section">
+      <h3>🍽 Select Category & Item</h3>
+      <label>Category:</label>
+      <select id="category" onchange="updateItems()">
+        <option value="Veg">Veg</option>
+        <option value="Non-Veg">Non-Veg</option>
+        <option value="Beverages">Beverages</option>
+      </select>
+
+      <label>Item:</label>
+      <select id="item" onchange="updatePrice()"></select>
+
+      <label>Qty:</label>
+      <input type="number" id="qty" value="1" min="1" max="10">
+
+      <span id="unitPrice">₹0</span>
+      <button onclick="addToCart()">➕ Add to Cart</button>
+      <button onclick="removeSelected()">🗑 Remove Selected</button>
+    </div>
+
+    <!-- Cart Section -->
+    <div class="section">
+      <h3>🛒 Cart Items</h3>
+      <table id="cartTable">
+        <thead>
+          <tr>
+            <th>Item</th>
+            <th>Qty</th>
+            <th>Rate</th>
+            <th>Total</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    <!-- Billing Section -->
+    <div class="section totals">
+      <h3>💰 Billing</h3>
+      <div>Subtotal: <span id="subtotal">₹0</span></div>
+      <div>Discount (10%): <span id="discount">₹0</span></div>
+      <div>Tax (5%): <span id="tax">₹0</span></div>
+      <div>Total: <span id="total">₹0</span></div>
+    </div>
+
+    <!-- Buttons -->
+    <div class="buttons">
+      <button class="clear" onclick="clearCart()">🧹 Clear Cart</button>
+      <button class="print" onclick="printBill()">🖨 Print Bill</button>
+      <button class="exit" onclick="exitApp()">🚪 Exit</button>
+    </div>
+  </div>
+
+  <script>
+    // Database
+    const database = {
+      "Veg": {
+        "Coffee": 40, "Tea": 20, "Burger": 90, "Pizza": 120,
+        "Fries": 50, "Ice Cream": 50, "Momos": 60, "Samosa": 15,
+        "Sandwich": 40, "Vada Pav": 15, "Pav Bhaji": 50,
+        "Chole Bhature": 60, "Paneer Roll": 55, "Maggi": 30,
+        "Spring Roll": 50, "Garlic Bread": 45, "Dosa": 60, "Idli": 30
+      },
+      "Non-Veg": {
+        "Chicken Burger": 110, "Chicken Pizza": 140, "Egg Roll": 40,
+        "Chicken Momos": 70, "Fish Fingers": 90, "Chicken Nuggets": 80,
+        "Grilled Chicken Sandwich": 75, "Butter Chicken Roll": 85
+      },
+      "Beverages": {
+        "Cold Drink": 25, "Lassi": 30, "Buttermilk": 20,
+        "Mojito": 40, "Milkshake": 50, "Iced Tea": 35, "Cold Coffee": 45
+      }
+    };
+
+    let cart = [];
+
+    // Update item dropdown
+    function updateItems() {
+      const category = document.getElementById("category").value;
+      const itemSelect = document.getElementById("item");
+      itemSelect.innerHTML = "";
+      Object.keys(database[category]).forEach(item => {
+        let opt = document.createElement("option");
+        opt.value = item;
+        opt.textContent = item;
+        itemSelect.appendChild(opt);
+      });
+      updatePrice();
+    }
+
+    // Update price
+    function updatePrice() {
+      const category = document.getElementById("category").value;
+      const item = document.getElementById("item").value;
+      document.getElementById("unitPrice").textContent = "₹" + database[category][item];
+    }
+
+    // Add to cart
+    function addToCart() {
+      const category = document.getElementById("category").value;
+      const item = document.getElementById("item").value;
+      const qty = parseInt(document.getElementById("qty").value);
+      const price = database[category][item];
+      const total = qty * price;
+      cart.push({item, qty, price, total});
+
+      let row = `<tr>
+        <td>${item}</td>
+        <td>${qty}</td>
+        <td>₹${price}</td>
+        <td>₹${total}</td>
+      </tr>`;
+      document.querySelector("#cartTable tbody").insertAdjacentHTML("beforeend", row);
+      updateTotals();
+    }
+
+    // Remove last selected
+    function removeSelected() {
+      const table = document.querySelector("#cartTable tbody");
+      if (table.lastChild) {
+        table.removeChild(table.lastChild);
+        cart.pop();
+        updateTotals();
+      }
+    }
+
+    // Clear cart
+    function clearCart() {
+      cart = [];
+      document.querySelector("#cartTable tbody").innerHTML = "";
+      updateTotals();
+    }
+
+    // Update totals
+    function updateTotals() {
+      let subtotal = cart.reduce((sum, item) => sum + item.total, 0);
+      let discount = +(subtotal * 0.10).toFixed(2);
+      let tax = +((subtotal - discount) * 0.05).toFixed(2);
+      let total = +(subtotal - discount + tax).toFixed(2);
+
+      document.getElementById("subtotal").textContent = "₹" + subtotal;
+      document.getElementById("discount").textContent = "₹" + discount;
+      document.getElementById("tax").textContent = "₹" + tax;
+      document.getElementById("total").textContent = "₹" + total;
+    }
+
+    // Print bill
+    function printBill() {
+      if (cart.length === 0) {
+        alert("Cart is empty!");
+        return;
+      }
+      let bill = "Sanika Café & Snacks\n====================\n";
+      cart.forEach(i => {
+        bill += `${i.item} x${i.qty} @₹${i.price} = ₹${i.total}\n`;
+      });
+      bill += "====================\n";
+      bill += `Subtotal: ${document.getElementById("subtotal").textContent}\n`;
+      bill += `Discount: ${document.getElementById("discount").textContent}\n`;
+      bill += `Tax: ${document.getElementById("tax").textContent}\n`;
+      bill += `Total: ${document.getElementById("total").textContent}`;
+      alert(bill);
+    }
+
+    // Exit
+    function exitApp() {
+      if (confirm("Are you sure you want to exit?")) {
+        window.close();
+      }
+    }
+
+    // Clock
+    function updateClock() {
+      document.getElementById("clock").textContent = "🕒 " + new Date().toLocaleTimeString();
+    }
+    setInterval(updateClock, 1000);
+    updateClock();
+
+    // Initialize
+    updateItems();
+  </script>
+</body>
+</html>
